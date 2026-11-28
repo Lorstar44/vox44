@@ -1,0 +1,31 @@
+name: Build VOX 44
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G Xcode
+
+      - name: Build (Release, universal)
+        run: cmake --build build --config Release
+
+      - name: Sign (ad-hoc) and zip
+        run: |
+          cd build/VOX44_artefacts/Release
+          codesign --force --deep --sign - "AU/VOX 44.component"
+          codesign --force --deep --sign - "VST3/VOX 44.vst3"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          ditto -c -k --keepParent "AU/VOX 44.component" "$GITHUB_WORKSPACE/dist/VOX44-AU.zip"
+          ditto -c -k --keepParent "VST3/VOX 44.vst3"    "$GITHUB_WORKSPACE/dist/VOX44-VST3.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VOX44-mac
+          path: dist/*.zip
